@@ -4,8 +4,11 @@ set -Eeuo pipefail
 
 PROJECT_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 BASELINE_ROOT="$PROJECT_ROOT/data/SiggraphAsia2026VVC/baseline_code"
-CONFIG=${1:?'usage: scripts/run_baseline.sh configs/.../views_N.json [check|full]'}
-MODE=${2:-full}
+CONFIG=${1:?'usage: scripts/run_baseline.sh configs/.../views_N.json [check|full] [hydra overrides...]'}
+shift
+MODE=${1:-full}
+if (($#)); then shift; fi
+EXTRA_ARGS=("$@")
 
 [[ -f "$CONFIG" ]] || { echo "missing experiment config: $CONFIG" >&2; exit 2; }
 [[ -x "$BASELINE_ROOT/.venv/bin/python" ]] || {
@@ -42,8 +45,15 @@ EVAL_INTERVAL=$(read_config eval_frame_interval)
 SEED=$(read_config seed)
 GPU=${FTGSPP_GPU:-${CUDA_VISIBLE_DEVICES:-0}}
 [[ "$GPU" =~ ^[0-9]+$ ]] || { echo "set FTGSPP_GPU to one physical GPU index" >&2; exit 2; }
+EFFECTIVE_ITERATIONS=$ITERATIONS
+for override in "${EXTRA_ARGS[@]}"; do
+  if [[ "$override" == train.iterations=* ]]; then
+    EFFECTIVE_ITERATIONS=${override#train.iterations=}
+  fi
+done
+[[ "$EFFECTIVE_ITERATIONS" =~ ^[0-9]+$ ]] || { echo "train.iterations override must be a positive integer" >&2; exit 2; }
 RUN_ROOT="$PROJECT_ROOT/outputs/$SCENE/views_$VIEW_COUNT"
-RUN_PATH="$RUN_ROOT/run_$ITERATIONS"
+RUN_PATH="$RUN_ROOT/run_$EFFECTIVE_ITERATIONS"
 
 mkdir -p "$RUN_ROOT"
 cp "$CONFIG" "$RUN_ROOT/experiment.json"
@@ -68,7 +78,13 @@ COMMAND=(
   "run.gpu=$GPU"
   "run.experiment_root=$RUN_ROOT"
   "pipeline=$PIPELINE"
+  "${EXTRA_ARGS[@]}"
 )
+
+if [[ "${FTGSPP_DRY_RUN:-0}" == 1 ]]; then
+  printf 'command:'; printf ' %q' "${COMMAND[@]}"; printf '\n'
+  exit 0
+fi
 
 START_EPOCH=$(date +%s)
 set +e

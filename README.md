@@ -56,6 +56,16 @@ That command writes `outputs/001_1_seq0/views_6/config.resolved.yaml` after
 confirming images, calibrations, the official six training cameras, and the
 fixed held-out cameras. It does not train.
 
+If a PyTorch image-decoding DataLoader worker segfaults, keep the experiment
+manifest unchanged and append these narrowly scoped Hydra overrides. The
+launcher records them in its command log:
+
+```bash
+CUDA_VISIBLE_DEVICES=0 scripts/run_baseline.sh \
+  configs/experiments/001_1_seq0/views_6.json full \
+  train.num_workers=0 train.persistent_workers=false eval.num_workers=0
+```
+
 For a reduced debugging run (clearly separate from final 30k experiments):
 
 ```bash

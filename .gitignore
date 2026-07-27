@@ -1,0 +1,26 @@
+# Virtual Environment
+.venv/
+.uv/
+
+# Data & Outputs
+data/
+outputs/
+*.pt
+*.ply
+*.ckpt
+*.pth
+*.safetensors
+*.onnx
+results/figures/
+results/renders/
+results/logs/
+results/*.mp4
+results/*.webm
+*.ckpt
+*.pth
+*.log
+
+# Python cache
+__pycache__/
+*.pyc
+.DS_Store

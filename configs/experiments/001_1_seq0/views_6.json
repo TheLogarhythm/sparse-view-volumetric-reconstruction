@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "scene": "001_1_seq0",
+  "scene_root": "/data/luoyizhang/projects/siga2026-vvc/data/SiggraphAsia2026VVC/siga/sparse/val/001_1_seq0",
+  "view_count": 6,
+  "official_train_cameras": [
+    12,
+    15,
+    28,
+    29,
+    47,
+    51
+  ],
+  "heldout_cameras": [
+    2,
+    10,
+    17,
+    18,
+    19,
+    33,
+    38,
+    46
+  ],
+  "train_cameras": [
+    12,
+    15,
+    28,
+    29,
+    47,
+    51
+  ],
+  "eval_cameras": [
+    2,
+    10,
+    17,
+    18,
+    19,
+    33,
+    38,
+    46
+  ],
+  "camera_selection": "maximin_camera_center_distance",
+  "seed": 0,
+  "frames": {
+    "start": 0,
+    "stop": 300
+  },
+  "scale": 0.5,
+  "train_iterations": 30000,
+  "init_num_gaussians": 2000000,
+  "eval_frame_interval": 10,
+  "baseline": "FTGSPP official challenge baseline"
+}

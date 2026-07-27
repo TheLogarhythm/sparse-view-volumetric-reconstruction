@@ -24,13 +24,18 @@ def read_runtime(run_root: Path) -> float | None:
     return float(json.loads(metadata.read_text()).get("runtime_seconds", 0))
 
 
-def main() -> None:
+def make_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--experiment", type=Path, required=True)
     parser.add_argument("--run-path", type=Path, required=True)
     parser.add_argument("--results-dir", type=Path, default=PROJECT_ROOT / "results")
     parser.add_argument("--frame-interval", type=int, default=1)
-    args = parser.parse_args()
+    parser.add_argument("--num-workers", type=int)
+    return parser
+
+
+def main() -> None:
+    args = make_parser().parse_args()
 
     experiment = json.loads(args.experiment.read_text())
     validate_experiment(experiment)
@@ -54,10 +59,13 @@ def main() -> None:
         raise ValueError("run config held-out cameras do not match experiment manifest")
 
     dataset = load_multiview_dataset(config)
+    num_workers = config.eval.num_workers if args.num_workers is None else args.num_workers
+    if num_workers < 0:
+        raise ValueError("num_workers must not be negative")
     views = make_mvdataset_eval_loader(
         dataset.at(config.data.frames.into_slice(), dataset.eval_cameras),
         frame_interval=args.frame_interval,
-        num_workers=config.eval.num_workers,
+        num_workers=num_workers,
         prefetch_factor=config.eval.prefetch_factor,
         pin_memory=config.eval.pin_memory,
     )

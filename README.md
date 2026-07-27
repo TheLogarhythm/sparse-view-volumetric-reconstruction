@@ -77,6 +77,20 @@ CUDA_VISIBLE_DEVICES=0 scripts/run_baseline.sh \
   configs/debug/001_1_seq0/views_6.json full
 ```
 
+To run reconstruction, held-out rendering, and metrics as one resumable
+workflow—with CUDA-safe DataLoader settings—use the orchestrator instead:
+
+```bash
+CUDA_VISIBLE_DEVICES=0 scripts/run_experiment.sh \
+  configs/debug/001_1_seq0/views_6.json full \
+  --frame-interval 1 --num-workers 0
+```
+
+It forwards zero-worker Hydra overrides to reconstruction, renders missing
+files to `run_<iterations>/test_render/`, and overwrites the per-experiment
+metric CSV and JSON summary. Use `--overwrite-render` to regenerate existing
+PNG files. `check` mode runs only the reconstruction preflight.
+
 ## Full 6/4/3/2-view study
 
 `scripts/select_views.py` reads the official train/test YAMLs, computes
@@ -91,10 +105,10 @@ equal to the original held-out list.
   --scene-root data/SiggraphAsia2026VVC/siga/sparse/val/001_1_seq0 \
   --output-dir configs/experiments/001_1_seq0
 
-CUDA_VISIBLE_DEVICES=0 scripts/run_baseline.sh configs/experiments/001_1_seq0/views_6.json full
-CUDA_VISIBLE_DEVICES=1 scripts/run_baseline.sh configs/experiments/001_1_seq0/views_4.json full
-CUDA_VISIBLE_DEVICES=2 scripts/run_baseline.sh configs/experiments/001_1_seq0/views_3.json full
-CUDA_VISIBLE_DEVICES=3 scripts/run_baseline.sh configs/experiments/001_1_seq0/views_2.json full
+CUDA_VISIBLE_DEVICES=0 scripts/run_experiment.sh configs/experiments/001_1_seq0/views_6.json full --num-workers 0
+CUDA_VISIBLE_DEVICES=1 scripts/run_experiment.sh configs/experiments/001_1_seq0/views_4.json full --num-workers 0
+CUDA_VISIBLE_DEVICES=2 scripts/run_experiment.sh configs/experiments/001_1_seq0/views_3.json full --num-workers 0
+CUDA_VISIBLE_DEVICES=3 scripts/run_experiment.sh configs/experiments/001_1_seq0/views_2.json full --num-workers 0
 ```
 
 Each run is isolated under `outputs/<scene>/views_<N>/run_30000/`, with the
@@ -103,18 +117,18 @@ metadata. `outputs/` is ignored.
 
 ## Rendering, evaluation, and figures
 
-Render held-out views using the official renderer, then use the project
-evaluator (run these from the official baseline environment):
+`run_experiment.sh` is the standard way to render and evaluate. To run those
+stages manually from the official baseline environment, keep workers at zero:
 
 ```bash
 RUN=outputs/001_1_seq0/views_6/run_30000
 data/SiggraphAsia2026VVC/baseline_code/.venv/bin/python \
   data/SiggraphAsia2026VVC/baseline_code/scripts/render_test_views.py \
-  "$RUN" "$RUN/test_render" --frame-interval 1
+  "$RUN" "$RUN/test_render" --frame-interval 1 --num-workers 0
 
 data/SiggraphAsia2026VVC/baseline_code/.venv/bin/python scripts/evaluate.py \
   --experiment configs/experiments/001_1_seq0/views_6.json --run-path "$RUN" \
-  --frame-interval 1
+  --frame-interval 1 --num-workers 0
 ```
 
 `results/metrics.csv` accumulates per-frame rows; per-experiment CSV and JSON

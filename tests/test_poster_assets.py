@@ -63,6 +63,18 @@ class MetricSummaryTests(unittest.TestCase):
             self.assertTrue((output_dir / "metrics_vs_views_combined.png").is_file())
             self.assertTrue((output_dir / "metrics_vs_views_combined.pdf").is_file())
 
+    def test_multirow_grid_uses_a_shared_cell_size_for_every_image(self) -> None:
+        from PIL import Image
+
+        script = load_poster_asset_script()
+        rows = [
+            ("Frame 000097", [Image.new("RGB", (8, 4), "red") for _ in range(5)]),
+            ("Frame 000155", [Image.new("RGB", (8, 4), "blue") for _ in range(5)]),
+        ]
+        grid = script.multirow_labeled_grid(rows, ["GT", "6 Views", "4 Views", "3 Views", "2 Views"], cell_width=100)
+
+        self.assertEqual(grid.size, (660, 170))
+
 
 if __name__ == "__main__":
     unittest.main()

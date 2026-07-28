@@ -32,6 +32,7 @@ DEFAULT_CASES = (
     ("face_hair_hand", 940, 150, 380, 350),
     ("clothing_silhouette", 900, 330, 500, 520),
 )
+DEFAULT_QUALITATIVE_FRAMES = ("000097", "000155")
 
 
 def font(size: int):
@@ -90,6 +91,40 @@ def labeled_grid(images: Iterable, labels: Iterable[str], cell_width: int):
         canvas.paste(panel, (x, label_height))
         box = draw.textbbox((0, 0), text, font=label_font)
         draw.text((x + (cell_width - (box[2] - box[0])) / 2, (label_height - (box[3] - box[1])) / 2 - 3), text, fill="black", font=label_font)
+    return canvas
+
+
+def multirow_labeled_grid(rows: Iterable[tuple[str, Iterable]], labels: Iterable[str], cell_width: int):
+    """Create an aligned multi-frame grid without cropping or image adjustments."""
+    from PIL import Image, ImageDraw
+
+    rows = [(row_label, list(images)) for row_label, images in rows]
+    labels = list(labels)
+    if not rows or not labels:
+        raise ValueError("rows and labels must be non-empty")
+    if any(len(images) != len(labels) for _, images in rows):
+        raise ValueError("every row must contain one image per label")
+    cell_height = round(cell_width * rows[0][1][0].height / rows[0][1][0].width)
+    header_height = max(70, round(cell_width * 0.055))
+    row_label_width = max(160, round(cell_width * 0.27))
+    canvas = Image.new("RGB", (row_label_width + cell_width * len(labels), header_height + cell_height * len(rows)), "white")
+    draw = ImageDraw.Draw(canvas)
+    header_font = font(max(24, round(cell_width * 0.033)))
+    row_font = font(max(22, round(cell_width * 0.027)))
+    for column, text in enumerate(labels):
+        box = draw.textbbox((0, 0), text, font=header_font)
+        x = row_label_width + column * cell_width + (cell_width - (box[2] - box[0])) / 2
+        y = (header_height - (box[3] - box[1])) / 2 - 3
+        draw.text((x, y), text, fill="black", font=header_font)
+    for row_index, (row_label, images) in enumerate(rows):
+        y = header_height + row_index * cell_height
+        box = draw.textbbox((0, 0), row_label, font=row_font)
+        label_x = (row_label_width - (box[2] - box[0])) / 2
+        label_y = y + (cell_height - (box[3] - box[1])) / 2 - 3
+        draw.text((label_x, label_y), row_label, fill="black", font=row_font)
+        for column, image in enumerate(images):
+            panel = image.resize((cell_width, cell_height), Image.Resampling.LANCZOS)
+            canvas.paste(panel, (row_label_width + column * cell_width, y))
     return canvas
 
 
@@ -203,6 +238,20 @@ def export_comparison_assets(
     qualitative_dir.mkdir(parents=True, exist_ok=True)
     qualitative.save(qualitative_dir / "view_comparison_grid.png")
     qualitative.save(qualitative_dir / "view_comparison_grid.pdf", resolution=300)
+
+    frame_rows = []
+    for comparison_frame in DEFAULT_QUALITATIVE_FRAMES:
+        comparison_gt_path = scene_root / "images" / camera / f"{comparison_frame}.jpg"
+        comparison_reference_path = render_path(outputs_root, scene, 6, camera, comparison_frame)
+        if not comparison_gt_path.is_file() or not comparison_reference_path.is_file():
+            raise FileNotFoundError(f"missing two-frame grid image: {comparison_gt_path} or {comparison_reference_path}")
+        comparison_reference = load_image(comparison_reference_path)
+        comparison_gt = load_image(comparison_gt_path, comparison_reference.size)
+        comparison_predictions = [load_image(render_path(outputs_root, scene, count, camera, comparison_frame), comparison_reference.size) for count in VIEW_COUNTS]
+        frame_rows.append((f"Frame {comparison_frame}", [comparison_gt, *comparison_predictions]))
+    two_frame_grid = multirow_labeled_grid(frame_rows, ["GT", "6 Views", "4 Views", "3 Views", "2 Views"], cell_width)
+    two_frame_grid.save(qualitative_dir / "view_comparison_grid_two_frames.png", dpi=(300, 300))
+    two_frame_grid.save(qualitative_dir / "view_comparison_grid_two_frames.pdf", resolution=300)
 
     errors = [make_error_map(predictions[count], ground_truth) for count in VIEW_COUNTS]
     error_dir = output_dir / "error_maps"

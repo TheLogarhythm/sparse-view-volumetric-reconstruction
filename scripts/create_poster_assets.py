@@ -157,6 +157,35 @@ def plot_metrics(summaries: list[dict[str, object]], output_dir: Path) -> None:
         figure.savefig(output_dir / f"{metric}_vs_views.pdf", bbox_inches="tight")
         plt.close(figure)
 
+    combined_specifications = (
+        ("psnr", "PSNR \u2191", "PSNR (dB)", "#1f4e79", ".2f"),
+        ("ssim", "SSIM \u2191", "SSIM", "#2a7f62", ".3f"),
+        ("lpips", "LPIPS \u2193", "LPIPS-Alex", "#a23b72", ".3f"),
+    )
+    figure, axes = plt.subplots(1, 3, figsize=(16.5, 5.6))
+    figure.subplots_adjust(left=0.065, right=0.99, bottom=0.19, top=0.84, wspace=0.30)
+    for axis, (metric, title, ylabel, color, value_format) in zip(axes, combined_specifications, strict=True):
+        values = [float(row[metric]) for row in ordered]
+        axis.plot(xs, values, color=color, linewidth=3.2, marker="o", markersize=10, markeredgecolor="white", markeredgewidth=1.4)
+        axis.set_title(title, fontsize=22, fontweight="bold", pad=14)
+        axis.set_xlabel("Number of Input Views", fontsize=18, labelpad=8)
+        axis.set_ylabel(ylabel, fontsize=18, labelpad=8)
+        axis.set_xlim(1.7, 6.3)
+        axis.set_xticks(xs)
+        axis.tick_params(axis="both", labelsize=15, width=1.2, length=5)
+        axis.spines["top"].set_visible(False)
+        axis.spines["right"].set_visible(False)
+        axis.spines["left"].set_linewidth(1.2)
+        axis.spines["bottom"].set_linewidth(1.2)
+        padding = max((max(values) - min(values)) * 0.24, 0.01)
+        axis.set_ylim(min(values) - padding, max(values) + padding)
+        for x, value in zip(xs, values, strict=True):
+            offset_x, alignment = (8, "left") if x == xs[0] else (0, "center")
+            axis.annotate(format(value, value_format), (x, value), xytext=(offset_x, 12), textcoords="offset points", ha=alignment, va="bottom", fontsize=15, fontweight="semibold", color="#202124")
+    figure.savefig(output_dir / "metrics_vs_views_combined.png", dpi=300)
+    figure.savefig(output_dir / "metrics_vs_views_combined.pdf")
+    plt.close(figure)
+
 
 def export_comparison_assets(
     *, scene_root: Path, outputs_root: Path, output_dir: Path, scene: str, camera: str, frame: str, cell_width: int, cases: tuple[tuple[str, int, int, int, int], ...],

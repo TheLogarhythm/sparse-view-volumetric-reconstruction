@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "study": "Evaluating View Sparsity in Dynamic Volumetric Video Reconstruction",
+  "archive_branch": "archive/view-count-study",
+  "archive_tag": "view-count-study-2026-08-03",
+  "scene": "001_1_seq0",
+  "completion": {
+    "view_counts": [2, 3, 4, 6],
+    "frames_per_setting": 300,
+    "heldout_cameras": [2, 10, 17, 18, 19, 33, 38, 46],
+    "evaluated_images_per_setting": 2400,
+    "total_metric_rows": 9600
+  },
+  "tracked_evidence": {
+    "metrics_summary": "docs/view-count-study/metrics_summary.csv",
+    "experiment_manifests": "configs/experiments/001_1_seq0/views_{2,3,4,6}.json",
+    "poster_generators": [
+      "scripts/create_poster_assets.py",
+      "scripts/create_camera_layout.py"
+    ]
+  },
+  "local_ignored_artifacts": {
+    "checkpoints": "outputs/001_1_seq0/views_{2,3,4,6}/run_30000/gaussians.pt",
+    "exports": "outputs/001_1_seq0/views_{2,3,4,6}/run_30000/gaussians_4dgs.ply",
+    "renders": "outputs/001_1_seq0/views_{2,3,4,6}/run_30000/test_render/<camera>/<frame>.png",
+    "per_frame_metrics": "results/metrics_001_1_seq0_views_{2,3,4,6}.csv",
+    "consolidated_metrics": "results/metrics.csv",
+    "poster_assets": "results/poster_assets/"
+  },
+  "metrics": {
+    "6": {"psnr": 22.276038, "ssim": 0.873977, "lpips_alex": 0.158235},
+    "4": {"psnr": 18.850285, "ssim": 0.818467, "lpips_alex": 0.244274},
+    "3": {"psnr": 17.342591, "ssim": 0.780484, "lpips_alex": 0.326104},
+    "2": {"psnr": 13.506990, "ssim": 0.653896, "lpips_alex": 0.457917}
+  }
+}

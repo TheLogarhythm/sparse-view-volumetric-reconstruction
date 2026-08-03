@@ -44,7 +44,24 @@ results/                      # local metrics and figures, ignored
 
 ## Environment
 
-The official baseline requires Linux, Python 3.12, CUDA Toolkit 12.1,
+### Shared project tooling
+
+The root environment is intentionally lightweight and is used for
+visualisation, artifact handling, and tests. It does not contain a
+reconstruction method or CUDA stack.
+
+```bash
+UV_CACHE_DIR=/tmp/siga2026-vvc-uv-cache uv sync
+MPLCONFIGDIR=/tmp/siga2026-vvc-matplotlib \
+  uv run python -m unittest discover -s tests -v
+```
+
+There is no repository-root `.python-version`: individual methods may require
+different Python versions. See `methods/README.md`.
+
+### FTGSPP baseline
+
+The official FTGSPP baseline requires Linux, Python 3.12, CUDA Toolkit 12.1,
 PyTorch 2.5.1+cu121, `gsplat==1.5.3`, an NVIDIA driver, and CUDA access.
 
 ```bash
@@ -54,6 +71,10 @@ UV_CACHE_DIR=/tmp/ftgspp-uv-cache bash scripts/install_env.sh
 
 Keep restricted data and the official external baseline under `data/`; neither
 belongs in Git.
+
+Future reconstruction methods must own isolated environments under `methods/`.
+They may use `uv`, Conda, or Docker as required; their CUDA/PyTorch stack must
+not be added to the shared root environment.
 
 ## Reproduce the local reference
 

@@ -82,6 +82,7 @@ SCENE=$(read_config scene)
 VIEW_COUNT=$(read_config view_count)
 ITERATIONS=$(read_config train_iterations)
 RUN_PATH="$PROJECT_ROOT/outputs/$SCENE/views_$VIEW_COUNT/run_$ITERATIONS"
+CHECKPOINT="$RUN_PATH/gaussians.pt"
 
 print_command() {
   printf 'command:'
@@ -89,10 +90,14 @@ print_command() {
   printf '\n'
 }
 
-"$BASELINE_LAUNCHER" "$MANIFEST" "$MODE" \
-  "train.num_workers=$NUM_WORKERS" \
-  "train.persistent_workers=false" \
-  "eval.num_workers=$NUM_WORKERS"
+if [[ "$MODE" == full && -s "$CHECKPOINT" ]]; then
+  echo "reconstruction already complete; skipping: $CHECKPOINT"
+else
+  "$BASELINE_LAUNCHER" "$MANIFEST" "$MODE" \
+    "train.num_workers=$NUM_WORKERS" \
+    "train.persistent_workers=false" \
+    "eval.num_workers=$NUM_WORKERS"
+fi
 
 if [[ "$MODE" == check ]]; then
   exit 0
@@ -120,8 +125,8 @@ if [[ "${FTGSPP_DRY_RUN:-0}" == 1 ]]; then
   exit 0
 fi
 
-[[ -s "$RUN_PATH/gaussians.pt" ]] || {
-  echo "missing trained checkpoint: $RUN_PATH/gaussians.pt" >&2
+[[ -s "$CHECKPOINT" ]] || {
+  echo "missing trained checkpoint: $CHECKPOINT" >&2
   exit 1
 }
 

@@ -15,6 +15,10 @@ results/figures/
 results/renders/
 results/logs/
 results/poster_assets/
+results/challenge/
+results/metrics.csv
+results/metrics_*.csv
+results/summary_*.json
 results/*.mp4
 results/*.webm
 *.ckpt
